@@ -1,0 +1,54 @@
+
+name: Render Samoa Lost Day
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "samoa-lost-day.zip"
+      - ".github/workflows/render.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Extract Project ZIP
+        run: |
+          unzip -q samoa-lost-day.zip -d extracted
+          test -f extracted/proj/package.json
+          test -f extracted/proj/src/Main.tsx
+
+      - name: Install Dependencies
+        working-directory: extracted/proj
+        run: npm install --no-audit --no-fund
+
+      - name: Render Full HD Video
+        working-directory: extracted/proj
+        run: |
+          npm run render -- --concurrency=1 --timeout=120000
+
+      - name: Verify Render Output
+        run: |
+          test -s extracted/proj/out/samoa.mp4
+          ls -lh extracted/proj/out/samoa.mp4
+
+      - name: Upload Final Video
+        uses: actions/upload-artifact@v4
+        with:
+          name: Samoa-Lost-Day-Full-HD
+          path: extracted/proj/out/samoa.mp4
+          if-no-files-found: error
+          retention-days: 7
